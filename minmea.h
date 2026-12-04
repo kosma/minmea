@@ -262,6 +262,7 @@ int minmea_gettime(struct timespec *ts, const struct minmea_date *date, const st
 
 /**
  * Rescale a fixed-point value to a different scale. Rounds towards zero.
+ * Scale-up results outside the int_least32_t range saturate at its limits.
  * new_scale cannot be zero.
  */
 static inline int_least32_t minmea_rescale(const struct minmea_float *f, int_least32_t new_scale)
@@ -270,10 +271,26 @@ static inline int_least32_t minmea_rescale(const struct minmea_float *f, int_lea
         return 0;
     if (f->scale == new_scale)
         return f->value;
-    if (f->scale > new_scale)
-        return (f->value + ((f->value > 0) - (f->value < 0)) * f->scale/new_scale/2) / (f->scale/new_scale);
-    else
-        return f->value * (new_scale/f->scale);
+    if (f->scale > new_scale) {
+        int_least32_t divisor = f->scale / new_scale;
+        int_least32_t quotient = f->value / divisor;
+        int_least32_t remainder = f->value % divisor;
+        int_least32_t threshold = divisor - divisor / 2;
+        /* Round using the remainder so adding half the divisor cannot overflow. */
+        if (remainder >= threshold)
+            quotient++;
+        else if (remainder <= -threshold)
+            quotient--;
+        return quotient;
+    } else {
+        int_least32_t factor = new_scale / f->scale;
+        /* Saturate before multiplication so scaling up cannot overflow. */
+        if (factor > 0 && f->value > INT_LEAST32_MAX / factor)
+            return INT_LEAST32_MAX;
+        if (factor > 0 && f->value < INT_LEAST32_MIN / factor)
+            return INT_LEAST32_MIN;
+        return f->value * factor;
+    }
 }
 
 /**
