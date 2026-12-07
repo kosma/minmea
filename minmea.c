@@ -368,6 +368,12 @@ struct sentence_id_map_entry sentence_id_map[] = {
 };
 
 const char* minmea_sentence(enum minmea_sentence_id id) {
+    if (id == MINMEA_INVALID) {
+        return "INVALID";
+    }
+    if (id == MINMEA_UNKNOWN) {
+        return "UNKNOWN";
+    }
     if (id < 0 || id >= (int)countof(sentence_id_map)) {
         return "UNKNOWN";
     }

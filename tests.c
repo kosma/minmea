@@ -1085,6 +1085,14 @@ START_TEST(test_minmea_usage1)
 }
 END_TEST
 
+START_TEST(test_minmea_sentence)
+{
+    ck_assert_str_eq(minmea_sentence(MINMEA_INVALID), "INVALID");
+    ck_assert_str_eq(minmea_sentence(MINMEA_UNKNOWN), "UNKNOWN");
+    ck_assert_str_eq(minmea_sentence(MINMEA_SENTENCE_GGA), "GGA");
+}
+END_TEST
+
 START_TEST(test_minmea_gettime)
 {
     struct minmea_date d = { 14, 2, 14 };
@@ -1257,6 +1265,10 @@ static Suite *minmea_suite(void)
     TCase *tc_usage = tcase_create("minmea_usage");
     tcase_add_test(tc_usage, test_minmea_usage1);
     suite_add_tcase(s, tc_usage);
+
+    TCase *tc_sentence = tcase_create("minmea_sentence");
+    tcase_add_test(tc_sentence, test_minmea_sentence);
+    suite_add_tcase(s, tc_sentence);
 
     TCase *tc_utils = tcase_create("minmea_utils");
     tcase_add_test(tc_utils, test_minmea_gettime);
