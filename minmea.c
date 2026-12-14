@@ -551,32 +551,37 @@ bool minmea_parse_gsv(struct minmea_sentence_gsv *frame, const char *sentence)
     // $GPGSV,4,4,13*7B
     // $GPGSV,3,1,11,09,57,333,29.0,07,54,227,,04,49,043,24.5,03,43,129,,1*67
 
-    if (!minmea_scan(sentence, "tiii;iiifiiifiiifiiif",
-            &frame->type,
-            &frame->total_msgs,
-            &frame->msg_nr,
-            &frame->total_sats,
-            &frame->sats[0].nr,
-            &frame->sats[0].elevation,
-            &frame->sats[0].azimuth,
-            &frame->sats[0].snr,
-            &frame->sats[1].nr,
-            &frame->sats[1].elevation,
-            &frame->sats[1].azimuth,
-            &frame->sats[1].snr,
-            &frame->sats[2].nr,
-            &frame->sats[2].elevation,
-            &frame->sats[2].azimuth,
-            &frame->sats[2].snr,
-            &frame->sats[3].nr,
-            &frame->sats[3].elevation,
-            &frame->sats[3].azimuth,
-            &frame->sats[3].snr
-            )) {
+    if (!minmea_scan(sentence, "tiii", &frame->type, &frame->total_msgs,
+            &frame->msg_nr, &frame->total_sats))
         return false;
-    }
     if (memcmp(frame->type.sentence_id, "GSV", sizeof(frame->type.sentence_id)))
         return false;
+
+    memset(frame->sats, 0, sizeof(frame->sats));
+    for (size_t i = 0; i < countof(frame->sats); i++) {
+        // Skip the header or the previous four-field satellite group.
+        for (int field = 0; field < 4; field++) {
+            while (minmea_isfield(*sentence))
+                sentence++;
+            if (*sentence != ',')
+                return true;
+            sentence++;
+        }
+
+        // NMEA 4.10 can end a short final message with a hexadecimal
+        // signal ID. Do not report it as an extra satellite.
+        if (frame->msg_nr == frame->total_msgs &&
+                frame->total_sats / 4 + 1 == frame->msg_nr &&
+                frame->total_sats % 4 == (int) i &&
+                hex2int(sentence[0]) >= 0 && sentence[1] != ',' &&
+                !minmea_isfield(sentence[1]))
+            break;
+
+        struct minmea_sat_info *sat = &frame->sats[i];
+        if (!minmea_scan(sentence, "i;iif", &sat->nr, &sat->elevation,
+                &sat->azimuth, &sat->snr))
+            return false;
+    }
     return true;
 }
 
