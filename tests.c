@@ -940,6 +940,41 @@ START_TEST(test_minmea_parse_gsv6)
 }
 END_TEST
 
+START_TEST(test_minmea_parse_gsv_signal_id)
+{
+    struct minmea_sentence_gsv frame = {};
+    const char *sentence = "$GPGSV,2,2,05,22,31,190,34,1*5C\r\n";
+    ck_assert(minmea_check(sentence, true));
+    ck_assert(minmea_parse_gsv(&frame, sentence));
+    ck_assert_int_eq(frame.sats[0].nr, 22);
+    ck_assert_int_eq(frame.sats[0].snr.value, 34);
+    ck_assert_int_eq(frame.sats[1].nr, 0);
+
+    // No satellites, only the signal ID. Clear the previous result.
+    sentence = "$GAGSV,1,1,00,2*76";
+    ck_assert(minmea_check(sentence, true));
+    ck_assert(minmea_parse_gsv(&frame, sentence));
+    ck_assert_int_eq(frame.sats[0].nr, 0);
+    ck_assert_int_eq(frame.sats[0].snr.scale, 0);
+}
+END_TEST
+
+START_TEST(test_minmea_parse_gsv_hex_signal_id)
+{
+    struct minmea_sentence_gsv frame = {};
+    const char *sentence = "$GBGSV,1,1,01,15,35,060,28,B*3A";
+    ck_assert(minmea_check(sentence, true));
+    ck_assert(minmea_parse_gsv(&frame, sentence));
+    ck_assert_int_eq(frame.sats[0].nr, 15);
+    ck_assert_int_eq(frame.sats[1].nr, 0);
+
+    // Satellite IDs must still be decimal.
+    ck_assert(!minmea_parse_gsv(&frame, "$GPGSV,1,1,01,B,35,060,28,1"));
+    ck_assert(minmea_parse_gsv(&frame, "$GPGSV,1,1,01,7"));
+    ck_assert_int_eq(frame.sats[0].nr, 7);
+}
+END_TEST
+
 START_TEST(test_minmea_parse_vtg1)
 {
     const char *sentence = "$GPVTG,054.7,T,034.4,M,005.5,N,010.2,K*48";
@@ -1248,6 +1283,8 @@ static Suite *minmea_suite(void)
     tcase_add_test(tc_parse, test_minmea_parse_gsv4);
     tcase_add_test(tc_parse, test_minmea_parse_gsv5);
     tcase_add_test(tc_parse, test_minmea_parse_gsv6);
+    tcase_add_test(tc_parse, test_minmea_parse_gsv_signal_id);
+    tcase_add_test(tc_parse, test_minmea_parse_gsv_hex_signal_id);
     tcase_add_test(tc_parse, test_minmea_parse_vtg1);
     tcase_add_test(tc_parse, test_minmea_parse_vtg2);
     tcase_add_test(tc_parse, test_minmea_parse_vtg3);
