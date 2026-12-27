@@ -271,8 +271,8 @@ START_TEST(test_minmea_scan_t)
 {
     union minmea_type type;
 
-    ck_assert(minmea_scan("$GPRM,foo,bar,baz", "t", type) == false);
-    ck_assert(minmea_scan("GPRMC,foo,bar,baz", "t", type) == false);
+    ck_assert(minmea_scan("$GPRM,foo,bar,baz", "t", &type) == false);
+    ck_assert(minmea_scan("GPRMC,foo,bar,baz", "t", &type) == false);
     ck_assert(minmea_scan("$GPRMC,foo,bar,baz", "t", &type) == true);
     ck_assert(memcmp(type.talker_id, "GP", sizeof(type.talker_id)) == 0);
     ck_assert(memcmp(type.sentence_id, "RMC", sizeof(type.sentence_id)) == 0);
