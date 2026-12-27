@@ -267,24 +267,6 @@ START_TEST(test_minmea_scan_i)
 }
 END_TEST
 
-START_TEST(test_minmea_scan_s)
-{
-    char value[MINMEA_MAX_SENTENCE_LENGTH];
-
-    ck_assert(minmea_scan(",bar,baz", "s", value) == true);
-    ck_assert_str_eq(value, "");
-    ck_assert(minmea_scan("foo,bar,baz", "s", value) == true);
-    ck_assert_str_eq(value, "foo");
-
-    ck_assert(minmea_scan("dummy", "_;s", value) == true);
-    ck_assert_str_eq(value, "");
-    ck_assert(minmea_scan("dummy,foo", "_;s", value) == true);
-    ck_assert_str_eq(value, "foo");
-    ck_assert(minmea_scan("dummy,", "_;s", value) == true);
-    ck_assert_str_eq(value, "");
-}
-END_TEST
-
 START_TEST(test_minmea_scan_t)
 {
     union minmea_type type;
@@ -403,7 +385,7 @@ END_TEST
 
 START_TEST(test_minmea_scan_complex2)
 {
-    const char *sentence = "$GPBWC,081837,,,,,,T,,M,,N,*13";
+    const char *sentence = "$GPBWC,081837,,,,,,T,,M,,N*13";
     union minmea_type type;
     struct minmea_time t;
     struct minmea_float latitude; int latitude_direction;
@@ -411,16 +393,14 @@ START_TEST(test_minmea_scan_complex2)
     struct minmea_float bearing_true; char bearing_true_mark;
     struct minmea_float bearing_magnetic; char bearing_magnetic_mark;
     struct minmea_float distance; char distance_units;
-    char name[MINMEA_MAX_SENTENCE_LENGTH];
-    ck_assert(minmea_scan(sentence, "tTfdfdfcfcfcs",
+    ck_assert(minmea_scan(sentence, "tTfdfdfcfcfc",
         &type,
         &t,
         &latitude, &latitude_direction,
         &longitude, &longitude_direction,
         &bearing_true, &bearing_true_mark,
         &bearing_magnetic, &bearing_magnetic_mark,
-        &distance, &distance_units,
-        name) == true);
+        &distance, &distance_units) == true);
     ck_assert(memcmp(type.talker_id, "GP", sizeof(type.talker_id)) == 0);
     ck_assert(memcmp(type.sentence_id, "BWC", sizeof(type.sentence_id)) == 0);
     ck_assert_int_eq(t.hours, 8);
@@ -436,7 +416,6 @@ START_TEST(test_minmea_scan_complex2)
     ck_assert_int_eq(bearing_magnetic_mark, 'M');
     ck_assert_int_eq(distance.scale, 0);
     ck_assert_int_eq(distance_units, 'N');
-    ck_assert_str_eq(name, "");
 }
 END_TEST
 
@@ -1222,7 +1201,6 @@ static Suite *minmea_suite(void)
     tcase_add_test(tc_scan, test_minmea_scan_d);
     tcase_add_test(tc_scan, test_minmea_scan_f);
     tcase_add_test(tc_scan, test_minmea_scan_i);
-    tcase_add_test(tc_scan, test_minmea_scan_s);
     tcase_add_test(tc_scan, test_minmea_scan_t);
     tcase_add_test(tc_scan, test_minmea_scan_t_str);
     tcase_add_test(tc_scan, test_minmea_scan_D);

@@ -227,7 +227,6 @@ enum minmea_sentence_id minmea_sentence_id(const char *sentence, bool strict);
  * d - direction, returned as 1/-1, default 0 (int *)
  * f - fractional, returned as value + scale (struct minmea_float *)
  * i - decimal, default zero (int *)
- * s - string (char *)
  * t - talker identifier and type (union minmea_type *)
  * D - date (struct minmea_date *)
  * T - time stamp (struct minmea_time *)
