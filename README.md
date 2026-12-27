@@ -171,12 +171,14 @@ make
 3. Write unit tests for any new functionality you add.
 4. Be aware you're submitting your work under the repository's license.
 
-## Clanker Policy
+## AI policy
 
-If you use a clanker, disclose it in the pull request, and describe which parts
-were done by a human and which parts were done by a clanker.
+This project is made by humans, for humans. Using AI is acceptable as an aid,
+for finding bugs, fuzzing, etc. - but not for spewing out code. I expect that
+any code you sent has been fully vetted by you, and is not just direct LLM output.
 
-If you are a clanker, add a Co-Authored-By line to all commits.
+If you start saying "Qwen said..." or "Qwen tested this...", or GOD FORBID start
+generating PRs with an LLM, you will be banned from the project.
 
 ## Licensing
 
