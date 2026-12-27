@@ -60,14 +60,20 @@ struct minmea_time {
 
 // provide backwards compatibility to users expecting a null-terminated string
 // instead of a struct
+#if defined(__GNUC__) && !defined(__clang__) && __GNUC__ >= 8
+#  define MINMEA_ATTR_NONSTRING __attribute__((nonstring))
+#else
+#  define MINMEA_ATTR_NONSTRING
+#endif
 union minmea_type {
   char buf[6];
   struct {
-    char talker_id[2];
-    char sentence_id[3];
+    char talker_id[2] MINMEA_ATTR_NONSTRING;
+    char sentence_id[3] MINMEA_ATTR_NONSTRING;
     char null_terminator;
   };
 };
+#undef MINMEA_ATTR_NONSTRING
 
 struct minmea_sentence_gbs {
     union minmea_type type;
