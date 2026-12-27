@@ -15,6 +15,176 @@
 
 #include "minmea.h"
 
+/* Field-by-field equality checks avoid comparing structure padding. */
+static void assert_minmea_type_equal(const union minmea_type *actual,
+        const union minmea_type *expected)
+{
+    ck_assert_int_eq(actual->talker_id[0], expected->talker_id[0]);
+    ck_assert_int_eq(actual->talker_id[1], expected->talker_id[1]);
+    ck_assert_int_eq(actual->sentence_id[0], expected->sentence_id[0]);
+    ck_assert_int_eq(actual->sentence_id[1], expected->sentence_id[1]);
+    ck_assert_int_eq(actual->sentence_id[2], expected->sentence_id[2]);
+    ck_assert_int_eq(actual->null_terminator, expected->null_terminator);
+}
+
+static void assert_minmea_float_equal(const struct minmea_float *actual,
+        const struct minmea_float *expected)
+{
+    ck_assert_int_eq(actual->value, expected->value);
+    ck_assert_int_eq(actual->scale, expected->scale);
+}
+
+static void assert_minmea_time_equal(const struct minmea_time *actual,
+        const struct minmea_time *expected)
+{
+    ck_assert_int_eq(actual->hours, expected->hours);
+    ck_assert_int_eq(actual->minutes, expected->minutes);
+    ck_assert_int_eq(actual->seconds, expected->seconds);
+    ck_assert_int_eq(actual->microseconds, expected->microseconds);
+}
+
+static void assert_minmea_date_equal(const struct minmea_date *actual,
+        const struct minmea_date *expected)
+{
+    ck_assert_int_eq(actual->day, expected->day);
+    ck_assert_int_eq(actual->month, expected->month);
+    ck_assert_int_eq(actual->year, expected->year);
+}
+
+static void assert_minmea_sat_info_equal(const struct minmea_sat_info *actual,
+        const struct minmea_sat_info *expected)
+{
+    ck_assert_int_eq(actual->nr, expected->nr);
+    ck_assert_int_eq(actual->elevation, expected->elevation);
+    ck_assert_int_eq(actual->azimuth, expected->azimuth);
+    assert_minmea_float_equal(&actual->snr, &expected->snr);
+}
+
+static void assert_minmea_sentence_gbs_equal(
+        const struct minmea_sentence_gbs *actual,
+        const struct minmea_sentence_gbs *expected)
+{
+    assert_minmea_type_equal(&actual->type, &expected->type);
+    assert_minmea_time_equal(&actual->time, &expected->time);
+    assert_minmea_float_equal(&actual->err_latitude, &expected->err_latitude);
+    assert_minmea_float_equal(&actual->err_longitude, &expected->err_longitude);
+    assert_minmea_float_equal(&actual->err_altitude, &expected->err_altitude);
+    ck_assert_int_eq(actual->svid, expected->svid);
+    assert_minmea_float_equal(&actual->prob, &expected->prob);
+    assert_minmea_float_equal(&actual->bias, &expected->bias);
+    assert_minmea_float_equal(&actual->stddev, &expected->stddev);
+}
+
+static void assert_minmea_sentence_rmc_equal(
+        const struct minmea_sentence_rmc *actual,
+        const struct minmea_sentence_rmc *expected)
+{
+    assert_minmea_type_equal(&actual->type, &expected->type);
+    assert_minmea_time_equal(&actual->time, &expected->time);
+    ck_assert_int_eq(actual->valid, expected->valid);
+    assert_minmea_float_equal(&actual->latitude, &expected->latitude);
+    assert_minmea_float_equal(&actual->longitude, &expected->longitude);
+    assert_minmea_float_equal(&actual->speed, &expected->speed);
+    assert_minmea_float_equal(&actual->course, &expected->course);
+    assert_minmea_date_equal(&actual->date, &expected->date);
+    assert_minmea_float_equal(&actual->variation, &expected->variation);
+}
+
+static void assert_minmea_sentence_gga_equal(
+        const struct minmea_sentence_gga *actual,
+        const struct minmea_sentence_gga *expected)
+{
+    assert_minmea_type_equal(&actual->type, &expected->type);
+    assert_minmea_time_equal(&actual->time, &expected->time);
+    assert_minmea_float_equal(&actual->latitude, &expected->latitude);
+    assert_minmea_float_equal(&actual->longitude, &expected->longitude);
+    ck_assert_int_eq(actual->fix_quality, expected->fix_quality);
+    ck_assert_int_eq(actual->satellites_tracked, expected->satellites_tracked);
+    assert_minmea_float_equal(&actual->hdop, &expected->hdop);
+    assert_minmea_float_equal(&actual->altitude, &expected->altitude);
+    ck_assert_int_eq(actual->altitude_units, expected->altitude_units);
+    assert_minmea_float_equal(&actual->height, &expected->height);
+    ck_assert_int_eq(actual->height_units, expected->height_units);
+    assert_minmea_float_equal(&actual->dgps_age, &expected->dgps_age);
+}
+
+static void assert_minmea_sentence_gst_equal(
+        const struct minmea_sentence_gst *actual,
+        const struct minmea_sentence_gst *expected)
+{
+    assert_minmea_type_equal(&actual->type, &expected->type);
+    assert_minmea_time_equal(&actual->time, &expected->time);
+    assert_minmea_float_equal(&actual->rms_deviation, &expected->rms_deviation);
+    assert_minmea_float_equal(&actual->semi_major_deviation, &expected->semi_major_deviation);
+    assert_minmea_float_equal(&actual->semi_minor_deviation, &expected->semi_minor_deviation);
+    assert_minmea_float_equal(&actual->semi_major_orientation, &expected->semi_major_orientation);
+    assert_minmea_float_equal(&actual->latitude_error_deviation, &expected->latitude_error_deviation);
+    assert_minmea_float_equal(&actual->longitude_error_deviation, &expected->longitude_error_deviation);
+    assert_minmea_float_equal(&actual->altitude_error_deviation, &expected->altitude_error_deviation);
+}
+
+static void assert_minmea_sentence_gsa_equal(
+        const struct minmea_sentence_gsa *actual,
+        const struct minmea_sentence_gsa *expected)
+{
+    assert_minmea_type_equal(&actual->type, &expected->type);
+    ck_assert_int_eq(actual->mode, expected->mode);
+    ck_assert_int_eq(actual->fix_type, expected->fix_type);
+    for (size_t i = 0; i < sizeof(actual->sats) / sizeof(actual->sats[0]); i++)
+        ck_assert_int_eq(actual->sats[i], expected->sats[i]);
+    assert_minmea_float_equal(&actual->pdop, &expected->pdop);
+    assert_minmea_float_equal(&actual->hdop, &expected->hdop);
+    assert_minmea_float_equal(&actual->vdop, &expected->vdop);
+}
+
+static void assert_minmea_sentence_gll_equal(
+        const struct minmea_sentence_gll *actual,
+        const struct minmea_sentence_gll *expected)
+{
+    assert_minmea_type_equal(&actual->type, &expected->type);
+    assert_minmea_float_equal(&actual->latitude, &expected->latitude);
+    assert_minmea_float_equal(&actual->longitude, &expected->longitude);
+    assert_minmea_time_equal(&actual->time, &expected->time);
+    ck_assert_int_eq(actual->status, expected->status);
+    ck_assert_int_eq(actual->mode, expected->mode);
+}
+
+static void assert_minmea_sentence_gsv_equal(
+        const struct minmea_sentence_gsv *actual,
+        const struct minmea_sentence_gsv *expected)
+{
+    assert_minmea_type_equal(&actual->type, &expected->type);
+    ck_assert_int_eq(actual->total_msgs, expected->total_msgs);
+    ck_assert_int_eq(actual->msg_nr, expected->msg_nr);
+    ck_assert_int_eq(actual->total_sats, expected->total_sats);
+    for (size_t i = 0; i < sizeof(actual->sats) / sizeof(actual->sats[0]); i++)
+        assert_minmea_sat_info_equal(&actual->sats[i], &expected->sats[i]);
+}
+
+static void assert_minmea_sentence_vtg_equal(
+        const struct minmea_sentence_vtg *actual,
+        const struct minmea_sentence_vtg *expected)
+{
+    assert_minmea_type_equal(&actual->type, &expected->type);
+    assert_minmea_float_equal(&actual->true_track_degrees, &expected->true_track_degrees);
+    assert_minmea_float_equal(&actual->magnetic_track_degrees, &expected->magnetic_track_degrees);
+    assert_minmea_float_equal(&actual->speed_knots, &expected->speed_knots);
+    assert_minmea_float_equal(&actual->speed_kph, &expected->speed_kph);
+    ck_assert_int_eq(actual->faa_mode, expected->faa_mode);
+}
+
+static void assert_minmea_sentence_zda_equal(
+        const struct minmea_sentence_zda *actual,
+        const struct minmea_sentence_zda *expected)
+{
+    assert_minmea_type_equal(&actual->type, &expected->type);
+    assert_minmea_time_equal(&actual->time, &expected->time);
+    assert_minmea_date_equal(&actual->date, &expected->date);
+    ck_assert_int_eq(actual->hour_offset, expected->hour_offset);
+    ck_assert_int_eq(actual->minute_offset, expected->minute_offset);
+}
+
+
 static const char *valid_sentences_nochecksum[] = {
     "$GPTXT,xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
     "$GPTXT,xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
@@ -467,7 +637,7 @@ END_TEST
 START_TEST(test_minmea_parse_gbs1)
 {
     const char *sentence = "$GNGBS,170556.00,3.0,2.9,8.3,,,,";
-    struct minmea_sentence_gbs frame = {};
+    struct minmea_sentence_gbs frame;
     static const struct minmea_sentence_gbs expected = {
         .type = { .talker_id = "GN", .sentence_id = "GBS", .null_terminator = '\0' },
 	    .time = { 17, 5, 56, 0 },
@@ -482,14 +652,14 @@ START_TEST(test_minmea_parse_gbs1)
     ck_assert(minmea_check(sentence, false) == true);
     ck_assert(minmea_check(sentence, true) == false);
     ck_assert(minmea_parse_gbs(&frame, sentence) == true);
-    ck_assert(!memcmp(&frame, &expected, sizeof(frame)));
+    assert_minmea_sentence_gbs_equal(&frame, &expected);
 }
 END_TEST
 
 START_TEST(test_minmea_parse_gbs2)
 {
     const char *sentence = "$GPGBS,015509.00,-0.031,-0.186,0.219,19,0.000,-0.354,6.972*4D";
-    struct minmea_sentence_gbs frame = {};
+    struct minmea_sentence_gbs frame;
     static const struct minmea_sentence_gbs expected = {
         .type = { .talker_id = "GP", .sentence_id = "GBS", .null_terminator = '\0' },
         .time = { 1, 55, 9 },
@@ -504,14 +674,14 @@ START_TEST(test_minmea_parse_gbs2)
     ck_assert(minmea_check(sentence, false) == true);
     ck_assert(minmea_check(sentence, true) == true);
     ck_assert(minmea_parse_gbs(&frame, sentence) == true);
-    ck_assert(!memcmp(&frame, &expected, sizeof(frame)));
+    assert_minmea_sentence_gbs_equal(&frame, &expected);
 }
 END_TEST
 
 START_TEST(test_minmea_parse_rmc1)
 {
     const char *sentence = "$GPRMC,081836.75,A,3751.65,S,14507.36,E,000.0,360.0,130998,011.3,E";
-    struct minmea_sentence_rmc frame = {};
+    struct minmea_sentence_rmc frame;
     static const struct minmea_sentence_rmc expected = {
         .type = { .talker_id = "GP", .sentence_id = "RMC", .null_terminator = '\0' },
         .time = { 8, 18, 36, 750000 },
@@ -526,14 +696,14 @@ START_TEST(test_minmea_parse_rmc1)
     ck_assert(minmea_check(sentence, false) == true);
     ck_assert(minmea_check(sentence, true) == false);
     ck_assert(minmea_parse_rmc(&frame, sentence) == true);
-    ck_assert(!memcmp(&frame, &expected, sizeof(frame)));
+    assert_minmea_sentence_rmc_equal(&frame, &expected);
 }
 END_TEST
 
 START_TEST(test_minmea_parse_rmc2)
 {
     const char *sentence = "$GPRMC,,A,3751.65,N,14507.36,W,,,,,";
-    struct minmea_sentence_rmc frame = {};
+    struct minmea_sentence_rmc frame;
     static const struct minmea_sentence_rmc expected = {
         .type = { .talker_id = "GP", .sentence_id = "RMC", .null_terminator = '\0' },
         .time = { -1, -1, -1, -1 },
@@ -545,31 +715,32 @@ START_TEST(test_minmea_parse_rmc2)
     ck_assert(minmea_check(sentence, false) == true);
     ck_assert(minmea_check(sentence, true) == false);
     ck_assert(minmea_parse_rmc(&frame, sentence) == true);
-    ck_assert(!memcmp(&frame, &expected, sizeof(frame)));
+    assert_minmea_sentence_rmc_equal(&frame, &expected);
 }
 END_TEST
 
 START_TEST(test_minmea_parse_gga1)
 {
     const char *sentence = "$GPGGA,123519,4807.038,N,01131.000,E,1,08,0.9,545.4,M,46.9,M,,*47";
-    struct minmea_sentence_gga frame = {};
-    struct minmea_sentence_gga expected = {};
-    expected.type = (union minmea_type){ .talker_id = "GP", .sentence_id = "GGA", .null_terminator = '\0' };
-    expected.time = (struct minmea_time) { 12, 35, 19, 0 };
-    expected.latitude = (struct minmea_float) { 4807038, 1000 };
-    expected.longitude = (struct minmea_float) { 1131000, 1000 };
-    expected.fix_quality = 1;
-    expected.satellites_tracked = 8;
-    expected.hdop = (struct minmea_float) { 9, 10 };
-    expected.altitude = (struct minmea_float) { 5454, 10 };
-    expected.altitude_units = 'M';
-    expected.height = (struct minmea_float) { 469, 10 };
-    expected.height_units = 'M';
-    expected.dgps_age = (struct minmea_float) { 0, 0 };
+    struct minmea_sentence_gga frame;
+    const struct minmea_sentence_gga expected = {
+        .type = { .talker_id = "GP", .sentence_id = "GGA", .null_terminator = '\0' },
+        .time = { .hours = 12, .minutes = 35, .seconds = 19, .microseconds = 0 },
+        .latitude = { .value = 4807038, .scale = 1000 },
+        .longitude = { .value = 1131000, .scale = 1000 },
+        .fix_quality = 1,
+        .satellites_tracked = 8,
+        .hdop = { .value = 9, .scale = 10 },
+        .altitude = { .value = 5454, .scale = 10 },
+        .altitude_units = 'M',
+        .height = { .value = 469, .scale = 10 },
+        .height_units = 'M',
+        .dgps_age = { .value = 0, .scale = 0 },
+    };
     ck_assert(minmea_check(sentence, false) == true);
     ck_assert(minmea_check(sentence, true) == true);
     ck_assert(minmea_parse_gga(&frame, sentence) == true);
-    ck_assert(!memcmp(&frame, &expected, sizeof(frame)));
+    assert_minmea_sentence_gga_equal(&frame, &expected);
 }
 END_TEST
 
@@ -577,29 +748,29 @@ END_TEST
 START_TEST(test_minmea_parse_gst1)
 {
     const char *sentence = "$GPGST,024603.00,3.2,6.6,4.7,47.3,5.8,5.6,22.0*58";
-    struct minmea_sentence_gst frame = {};
-    struct minmea_sentence_gst expected = {};
-    expected.type = (union minmea_type){ .talker_id = "GP", .sentence_id = "GST", .null_terminator = '\0' };
-    expected.time = (struct minmea_time){ 2, 46, 3, 0 };
-    expected.rms_deviation = (struct minmea_float){ 32, 10 };
-    expected.semi_major_deviation = (struct minmea_float){ 66, 10 };
-    expected.semi_minor_deviation = (struct minmea_float){ 47, 10 };
-    expected.semi_major_orientation = (struct minmea_float){ 473, 10 };
-    expected.latitude_error_deviation = (struct minmea_float){ 58, 10 };
-    expected.longitude_error_deviation = (struct minmea_float){ 56, 10 };
-    expected.altitude_error_deviation = (struct minmea_float){ 220, 10 };
-
+    struct minmea_sentence_gst frame;
+    struct minmea_sentence_gst expected = {
+        .type = { .talker_id = "GP", .sentence_id = "GST", .null_terminator = '\0' },
+        .time = { .hours = 2, .minutes = 46, .seconds = 3, .microseconds = 0 },
+        .rms_deviation = { .value = 32, .scale = 10 },
+        .semi_major_deviation = { .value = 66, .scale = 10 },
+        .semi_minor_deviation = { .value = 47, .scale = 10 },
+        .semi_major_orientation = { .value = 473, .scale = 10 },
+        .latitude_error_deviation = { .value = 58, .scale = 10 },
+        .longitude_error_deviation = { .value = 56, .scale = 10 },
+        .altitude_error_deviation = { .value = 220, .scale = 10 },
+    };
     ck_assert(minmea_check(sentence, false) == true);
     ck_assert(minmea_check(sentence, true) == true);
     ck_assert(minmea_parse_gst(&frame, sentence) == true);
-    ck_assert(!memcmp(&frame, &expected, sizeof(frame)));
+    assert_minmea_sentence_gst_equal(&frame, &expected);
 }
 END_TEST
 
 START_TEST(test_minmea_parse_gsa1)
 {
     const char *sentence = "$GPGSA,A,3,04,05,,09,12,,,24,,,,,2.5,1.3,2.1*39";
-    struct minmea_sentence_gsa frame = {};
+    struct minmea_sentence_gsa frame;
     static const struct minmea_sentence_gsa expected = {
         .type = { .talker_id = "GP", .sentence_id = "GSA", .null_terminator = '\0' },
         .mode = MINMEA_GPGSA_MODE_AUTO,
@@ -612,7 +783,7 @@ START_TEST(test_minmea_parse_gsa1)
     ck_assert(minmea_check(sentence, false) == true);
     ck_assert(minmea_check(sentence, true) == true);
     ck_assert(minmea_parse_gsa(&frame, sentence) == true);
-    ck_assert(!memcmp(&frame, &expected, sizeof(frame)));
+    assert_minmea_sentence_gsa_equal(&frame, &expected);
 }
 END_TEST
 
@@ -620,36 +791,30 @@ START_TEST(test_minmea_parse_gll1)
 {
     const char *sentence = "$GPGLL,3723.2475,N,12158.3416,W,161229.487,A,A*41";
     struct minmea_sentence_gll frame;
-    struct minmea_sentence_gll expected;
-
-    // clear structs before initialization to enable use of memcmp()
-    // todo: add for other structs
-    memset(&frame, 0, sizeof(frame));
-    memset(&expected, 0, sizeof(expected));
-
-    expected.type = (union minmea_type){ .talker_id = "GP", .sentence_id = "GLL", .null_terminator = '\0' };
-    expected.latitude = (struct minmea_float){ 37232475, 10000 };
-    expected.longitude = (struct minmea_float){ -121583416, 10000 };
-    expected.time = (struct minmea_time){ 16, 12, 29, 487000 };
-    expected.status = MINMEA_GLL_STATUS_DATA_VALID;
-    expected.mode = MINMEA_FAA_MODE_AUTONOMOUS;
-
+    const struct minmea_sentence_gll expected = {
+        .type = { .talker_id = "GP", .sentence_id = "GLL", .null_terminator = '\0' },
+        .latitude = { .value = 37232475, .scale = 10000 },
+        .longitude = { .value = -121583416, .scale = 10000 },
+        .time = { .hours = 16, .minutes = 12, .seconds = 29, .microseconds = 487000 },
+        .status = MINMEA_GLL_STATUS_DATA_VALID,
+        .mode = MINMEA_FAA_MODE_AUTONOMOUS,
+    };
     ck_assert(minmea_check(sentence, false) == true);
     ck_assert(minmea_check(sentence, true) == true);
     ck_assert(minmea_parse_gll(&frame, sentence) == true);
-    ck_assert(!memcmp(&frame, &expected, sizeof(frame)));
+    assert_minmea_sentence_gll_equal(&frame, &expected);
 }
 END_TEST
 
 START_TEST(test_minmea_parse_gll2)
 {
     const char *sentence = "$GPGLL,4916.45,N,12311.12,W,225444,A";
-    struct minmea_sentence_gll frame = {};
-    struct minmea_sentence_gll expected = {
+    struct minmea_sentence_gll frame;
+    const struct minmea_sentence_gll expected = {
         .type = { .talker_id = "GP", .sentence_id = "GLL", .null_terminator = '\0' },
-        .latitude = { 491645, 100 },
-        .longitude = { -1231112, 100 },
-        .time = { 22, 54, 44 },
+        .latitude = { .value = 491645, .scale = 100 },
+        .longitude = { .value = -1231112, .scale = 100 },
+        .time = { .hours = 22, .minutes = 54, .seconds = 44 },
         .status = MINMEA_GLL_STATUS_DATA_VALID,
         .mode = 0,
     };
@@ -657,14 +822,14 @@ START_TEST(test_minmea_parse_gll2)
     ck_assert(minmea_check(sentence, false) == true);
     ck_assert(minmea_check(sentence, true) == false);
     ck_assert(minmea_parse_gll(&frame, sentence) == true);
-    ck_assert(!memcmp(&frame, &expected, sizeof(frame)));
+    assert_minmea_sentence_gll_equal(&frame, &expected);
 }
 END_TEST
 
 START_TEST(test_minmea_parse_gsv1)
 {
     const char *sentence = "$GPGSV,3,3,11,22,42,067,42,24,14,311,43,27,05,244,00,,,,*4D";
-    struct minmea_sentence_gsv frame = {};
+    struct minmea_sentence_gsv frame;
     static const struct minmea_sentence_gsv expected = {
         .type = { .talker_id = "GP", .sentence_id = "GSV", .null_terminator = '\0' },
         .total_msgs = 3,
@@ -675,39 +840,39 @@ START_TEST(test_minmea_parse_gsv1)
                 .nr = 22,
                 .elevation = 42,
                 .azimuth = 67,
-                .snr = {42, 1}
+                .snr = {.value = 42, .scale = 1}
             },
             {
                 .nr = 24,
                 .elevation = 14,
                 .azimuth = 311,
-                .snr = {43, 1}
+                .snr = {.value = 43, .scale = 1}
             },
             {
                 .nr = 27,
                 .elevation = 5,
                 .azimuth = 244,
-                .snr = {0, 1}
+                .snr = {.value = 0, .scale = 1}
             },
             {
                 .nr = 0,
                 .elevation = 0,
                 .azimuth = 0,
-                .snr = {0, 0}
+                .snr = {.value = 0, .scale = 0}
             }
         }
     };
     ck_assert(minmea_check(sentence, false) == true);
     ck_assert(minmea_check(sentence, true) == true);
     ck_assert(minmea_parse_gsv(&frame, sentence) == true);
-    ck_assert(!memcmp(&frame, &expected, sizeof(frame)));
+    assert_minmea_sentence_gsv_equal(&frame, &expected);
 }
 END_TEST
 
 START_TEST(test_minmea_parse_gsv2)
 {
     const char *sentence = "$GPGSV,4,2,11,08,51,203,30,09,45,215,28*75";
-    struct minmea_sentence_gsv frame = {};
+    struct minmea_sentence_gsv frame;
     static const struct minmea_sentence_gsv expected = {
         .type = { .talker_id = "GP", .sentence_id = "GSV", .null_terminator = '\0' },
         .total_msgs = 4,
@@ -718,39 +883,39 @@ START_TEST(test_minmea_parse_gsv2)
                 .nr = 8,
                 .elevation = 51,
                 .azimuth = 203,
-                .snr = {30, 1}
+                .snr = {.value = 30, .scale = 1}
             },
             {
                 .nr = 9,
                 .elevation = 45,
                 .azimuth = 215,
-                .snr = {28, 1}
+                .snr = {.value = 28, .scale = 1}
             },
             {
                 .nr = 0,
                 .elevation = 0,
                 .azimuth = 0,
-                .snr = {0, 0}
+                .snr = {.value = 0, .scale = 0}
             },
             {
                 .nr = 0,
                 .elevation = 0,
                 .azimuth = 0,
-                .snr = {0, 0}
+                .snr = {.value = 0, .scale = 0}
             }
         }
     };
     ck_assert(minmea_check(sentence, false) == true);
     ck_assert(minmea_check(sentence, true) == true);
     ck_assert(minmea_parse_gsv(&frame, sentence) == true);
-    ck_assert(!memcmp(&frame, &expected, sizeof(frame)));
+    assert_minmea_sentence_gsv_equal(&frame, &expected);
 }
 END_TEST
 
 START_TEST(test_minmea_parse_gsv3)
 {
     const char *sentence = "$GPGSV,4,4,13,39,31,170,27*40";
-    struct minmea_sentence_gsv frame = {};
+    struct minmea_sentence_gsv frame;
     static const struct minmea_sentence_gsv expected = {
         .type = { .talker_id = "GP", .sentence_id = "GSV", .null_terminator = '\0' },
         .total_msgs = 4,
@@ -761,39 +926,39 @@ START_TEST(test_minmea_parse_gsv3)
                 .nr = 39,
                 .elevation = 31,
                 .azimuth = 170,
-                .snr = {27, 1}
+                .snr = {.value = 27, .scale = 1}
             },
             {
                 .nr = 0,
                 .elevation = 0,
                 .azimuth = 0,
-                .snr = {0, 0}
+                .snr = {.value = 0, .scale = 0}
             },
             {
                 .nr = 0,
                 .elevation = 0,
                 .azimuth = 0,
-                .snr = {0, 0}
+                .snr = {.value = 0, .scale = 0}
             },
             {
                 .nr = 0,
                 .elevation = 0,
                 .azimuth = 0,
-                .snr = {0, 0}
+                .snr = {.value = 0, .scale = 0}
             }
         }
     };
     ck_assert(minmea_check(sentence, false) == true);
     ck_assert(minmea_check(sentence, true) == true);
     ck_assert(minmea_parse_gsv(&frame, sentence) == true);
-    ck_assert(!memcmp(&frame, &expected, sizeof(frame)));
+    assert_minmea_sentence_gsv_equal(&frame, &expected);
 }
 END_TEST
 
 START_TEST(test_minmea_parse_gsv4)
 {
     const char *sentence = "$GPGSV,4,4,13*7B";
-    struct minmea_sentence_gsv frame = {};
+    struct minmea_sentence_gsv frame;
     static const struct minmea_sentence_gsv expected = {
         .type = { .talker_id = "GP", .sentence_id = "GSV", .null_terminator = '\0' },
         .total_msgs = 4,
@@ -804,39 +969,39 @@ START_TEST(test_minmea_parse_gsv4)
                 .nr = 0,
                 .elevation = 0,
                 .azimuth = 0,
-                .snr = {0, 0}
+                .snr = {.value = 0, .scale = 0}
             },
             {
                 .nr = 0,
                 .elevation = 0,
                 .azimuth = 0,
-                .snr = {0, 0}
+                .snr = {.value = 0, .scale = 0}
             },
             {
                 .nr = 0,
                 .elevation = 0,
                 .azimuth = 0,
-                .snr = {0, 0}
+                .snr = {.value = 0, .scale = 0}
             },
             {
                 .nr = 0,
                 .elevation = 0,
                 .azimuth = 0,
-                .snr = {0, 0}
+                .snr = {.value = 0, .scale = 0}
             }
         }
     };
     ck_assert(minmea_check(sentence, false) == true);
     ck_assert(minmea_check(sentence, true) == true);
     ck_assert(minmea_parse_gsv(&frame, sentence) == true);
-    ck_assert(!memcmp(&frame, &expected, sizeof(frame)));
+    assert_minmea_sentence_gsv_equal(&frame, &expected);
 }
 END_TEST
 
 START_TEST(test_minmea_parse_gsv5)
 {
     const char *sentence = "$GPGSV,4,1,13,02,28,259,33,04,12,212,27,05,34,305,30,07,79,138,*7F";
-    struct minmea_sentence_gsv frame = {};
+    struct minmea_sentence_gsv frame;
     static const struct minmea_sentence_gsv expected = {
         .type = { .talker_id = "GP", .sentence_id = "GSV", .null_terminator = '\0' },
         .total_msgs = 4,
@@ -847,39 +1012,39 @@ START_TEST(test_minmea_parse_gsv5)
                 .nr = 2,
                 .elevation = 28,
                 .azimuth = 259,
-                .snr = {33, 1}
+                .snr = {.value = 33, .scale = 1}
             },
             {
                 .nr = 4,
                 .elevation = 12,
                 .azimuth = 212,
-                .snr = {27, 1}
+                .snr = {.value = 27, .scale = 1}
             },
             {
                 .nr = 5,
                 .elevation = 34,
                 .azimuth = 305,
-                .snr = {30, 1}
+                .snr = {.value = 30, .scale = 1}
             },
             {
                 .nr = 7,
                 .elevation = 79,
                 .azimuth = 138,
-                .snr = {0, 0}
+                .snr = {.value = 0, .scale = 0}
             }
         }
     };
     ck_assert(minmea_check(sentence, false) == true);
     ck_assert(minmea_check(sentence, true) == true);
     ck_assert(minmea_parse_gsv(&frame, sentence) == true);
-    ck_assert(!memcmp(&frame, &expected, sizeof(frame)));
+    assert_minmea_sentence_gsv_equal(&frame, &expected);
 }
 END_TEST
 
 START_TEST(test_minmea_parse_gsv6)
 {
     const char *sentence = "$GPGSV,3,1,11,09,57,333,29.0,07,54,227,,04,49,043,24.5,03,43,129,,1*67";
-    struct minmea_sentence_gsv frame = {};
+    struct minmea_sentence_gsv frame;
     static const struct minmea_sentence_gsv expected = {
         .type = { .talker_id = "GP", .sentence_id = "GSV", .null_terminator = '\0' },
         .total_msgs = 3,
@@ -890,78 +1055,72 @@ START_TEST(test_minmea_parse_gsv6)
                 .nr = 9,
                 .elevation = 57,
                 .azimuth = 333,
-                .snr = {290, 10}
+                .snr = {.value = 290, .scale = 10}
             },
             {
                 .nr = 7,
                 .elevation = 54,
                 .azimuth = 227,
-                .snr = {0, 0}
+                .snr = {.value = 0, .scale = 0}
             },
             {
                 .nr = 4,
                 .elevation = 49,
                 .azimuth = 43,
-                .snr = {245, 10}
+                .snr = {.value = 245, .scale = 10}
             },
             {
                 .nr = 3,
                 .elevation = 43,
                 .azimuth = 129,
-                .snr = {0, 0}
+                .snr = {.value = 0, .scale = 0}
             }
         }
     };
     ck_assert(minmea_check(sentence, false) == true);
     ck_assert(minmea_check(sentence, true) == true);
     ck_assert(minmea_parse_gsv(&frame, sentence) == true);
-    ck_assert(!memcmp(&frame, &expected, sizeof(frame)));
+    assert_minmea_sentence_gsv_equal(&frame, &expected);
 }
 END_TEST
 
 START_TEST(test_minmea_parse_vtg1)
 {
     const char *sentence = "$GPVTG,054.7,T,034.4,M,005.5,N,010.2,K*48";
-    // clear structs before initialization to enable use of memcmp()
-    struct minmea_sentence_vtg frame = {};
-    struct minmea_sentence_vtg expected = {};
-
-    expected = (struct minmea_sentence_vtg){
+    struct minmea_sentence_vtg frame;
+    const struct minmea_sentence_vtg expected = {
         .type = { .talker_id = "GP", .sentence_id = "VTG", .null_terminator = '\0' },
-        .true_track_degrees = { 547, 10 },
-        .magnetic_track_degrees = { 344, 10 },
-        .speed_knots = { 55, 10 },
-        .speed_kph = { 102, 10 },
+        .true_track_degrees = { .value = 547, .scale = 10 },
+        .magnetic_track_degrees = { .value = 344, .scale = 10 },
+        .speed_knots = { .value = 55, .scale = 10 },
+        .speed_kph = { .value = 102, .scale = 10 },
         .faa_mode = 0,
     };
 
     ck_assert(minmea_check(sentence, false) == true);
     ck_assert(minmea_check(sentence, true) == true);
     ck_assert(minmea_parse_vtg(&frame, sentence) == true);
-    ck_assert(!memcmp(&frame, &expected, sizeof(frame)));
+    assert_minmea_sentence_vtg_equal(&frame, &expected);
 }
 END_TEST
 
 START_TEST(test_minmea_parse_vtg2)
 {
     const char *sentence = "$GPVTG,188.36,T,,M,0.820,N,1.519,K,A*3F";
-    // clear structs before initialization to enable use of memcmp()
-    struct minmea_sentence_vtg frame = {};
-    struct minmea_sentence_vtg expected = {};
-
-    expected = (struct minmea_sentence_vtg){
+    struct minmea_sentence_vtg frame;
+    const struct minmea_sentence_vtg expected = {
         .type = { .talker_id = "GP", .sentence_id = "VTG", .null_terminator = '\0' },
-        .true_track_degrees = { 18836, 100 },
-        .magnetic_track_degrees = { 0, 0 },
-        .speed_knots = { 820, 1000 },
-        .speed_kph = { 1519, 1000 },
+        .true_track_degrees = { .value = 18836, .scale = 100 },
+        .magnetic_track_degrees = { .value = 0, .scale = 0 },
+        .speed_knots = { .value = 820, .scale = 1000 },
+        .speed_kph = { .value = 1519, .scale = 1000 },
         .faa_mode = MINMEA_FAA_MODE_AUTONOMOUS,
     };
 
     ck_assert(minmea_check(sentence, false) == true);
     ck_assert(minmea_check(sentence, true) == true);
     ck_assert(minmea_parse_vtg(&frame, sentence) == true);
-    ck_assert(!memcmp(&frame, &expected, sizeof(frame)));
+    assert_minmea_sentence_vtg_equal(&frame, &expected);
 }
 END_TEST
 
@@ -969,34 +1128,30 @@ START_TEST(test_minmea_parse_vtg3)
 {
     // https://github.com/kosma/minmea/issues/57
     const char *sentence = "$GNVTG,,,,,,,,,N*2E";
-    // clear structs before initialization to enable use of memcmp()
-    struct minmea_sentence_vtg frame = {};
-    struct minmea_sentence_vtg expected = {};
-    expected = (struct minmea_sentence_vtg){
+    struct minmea_sentence_vtg frame;
+    const struct minmea_sentence_vtg expected = {
         .type = { .talker_id = "GN", .sentence_id = "VTG", .null_terminator = '\0' },
-        .true_track_degrees = { 0, 0 },
-        .magnetic_track_degrees = { 0, 0 },
-        .speed_knots = { 0, 0 },
-        .speed_kph = { 0, 0 },
+        .true_track_degrees = { .value = 0, .scale = 0 },
+        .magnetic_track_degrees = { .value = 0, .scale = 0 },
+        .speed_knots = { .value = 0, .scale = 0 },
+        .speed_kph = { .value = 0, .scale = 0 },
         .faa_mode = MINMEA_FAA_MODE_NOT_VALID,
     };
     ck_assert(minmea_check(sentence, false) == true);
     ck_assert(minmea_check(sentence, true) == true);
     ck_assert(minmea_parse_vtg(&frame, sentence) == true);
-    ck_assert(!memcmp(&frame, &expected, sizeof(frame)));
+    assert_minmea_sentence_vtg_equal(&frame, &expected);
 }
 END_TEST
 
 START_TEST(test_minmea_parse_zda1)
 {
     const char *sentence = "$GPZDA,160012.71,11,03,2004,-1,00*7D";
-    struct minmea_sentence_zda frame = {};
-    struct minmea_sentence_zda expected = {};
-
-    expected = (struct minmea_sentence_zda) {
+    struct minmea_sentence_zda frame;
+    const struct minmea_sentence_zda expected = {
         .type = { .talker_id = "GP", .sentence_id = "ZDA", .null_terminator = '\0' },
-        .time = { 16, 0, 12, 710000 },
-        .date = { 11, 3, 2004 },
+        .time = { .hours = 16, .minutes = 0, .seconds = 12, .microseconds = 710000 },
+        .date = { .day = 11, .month = 3, .year = 2004 },
         .hour_offset = -1,
         .minute_offset = 0,
     };
@@ -1004,7 +1159,7 @@ START_TEST(test_minmea_parse_zda1)
     ck_assert(minmea_check(sentence, false) == true);
     ck_assert(minmea_check(sentence, true) == true);
     ck_assert(minmea_parse_zda(&frame, sentence) == true);
-    ck_assert(!memcmp(&frame, &expected, sizeof(frame)));
+    assert_minmea_sentence_zda_equal(&frame, &expected);
 }
 END_TEST
 
@@ -1248,11 +1403,10 @@ static Suite *minmea_suite(void)
 
 int main(void)
 {
-    int number_failed;
     Suite *s = minmea_suite();
     SRunner *sr = srunner_create(s);
     srunner_run_all(sr, CK_NORMAL);
-    number_failed = srunner_ntests_failed(sr);
+    int number_failed = srunner_ntests_failed(sr);
     srunner_free(sr);
     return (number_failed == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
 }
