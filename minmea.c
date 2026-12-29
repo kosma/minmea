@@ -633,8 +633,13 @@ int minmea_getdatetime(struct tm *tm, const struct minmea_date *date, const stru
 {
     if (date->year == -1 || time_->hours == -1)
         return -1;
-    /* A parsed sentence can carry any month or day (e.g. ZDA): reject what is not a calendar date. */
+    /* Reject out-of-range calendar and clock fields (e.g. ZDA date or 2-digit time). */
     if (date->month < 1 || date->month > 12 || date->day < 1 || date->day > 31)
+        return -1;
+    /* Allow 60 seconds for UTC leap seconds (23:59:60). */
+    if (time_->hours < 0 || time_->hours > 23 ||
+        time_->minutes < 0 || time_->minutes > 59 ||
+        time_->seconds < 0 || time_->seconds > 60)
         return -1;
 
     memset(tm, 0, sizeof(*tm));
@@ -658,6 +663,8 @@ int minmea_gettime(struct timespec *ts, const struct minmea_date *date, const st
 {
     struct tm tm;
     if (minmea_getdatetime(&tm, date, time_))
+        return -1;
+    if (time_->microseconds < 0 || time_->microseconds > 999999)
         return -1;
 
     time_t timestamp = timegm(&tm); /* See README.md if your system lacks timegm(). */
