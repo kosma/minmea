@@ -1269,6 +1269,61 @@ START_TEST(test_minmea_gettime)
     ck_assert(minmea_getdatetime(&tm, &zda.date, &zda.time) != 0);
     ck_assert(minmea_gettime(&ts, &zda.date, &zda.time) != 0);
 
+    /* out-of-range time fields */
+    static const int bad_hours[] = { -2, 24, 99, INT_MIN, INT_MAX };
+    for (size_t i = 0; i < sizeof(bad_hours) / sizeof(bad_hours[0]); i++) {
+        t.hours = bad_hours[i];
+        ck_assert(minmea_getdatetime(&tm, &d, &t) != 0);
+        ck_assert(minmea_gettime(&ts, &d, &t) != 0);
+    }
+    t.hours = 13;
+    static const int bad_minutes[] = { -1, 60, 99, INT_MIN, INT_MAX };
+    for (size_t i = 0; i < sizeof(bad_minutes) / sizeof(bad_minutes[0]); i++) {
+        t.minutes = bad_minutes[i];
+        ck_assert(minmea_getdatetime(&tm, &d, &t) != 0);
+        ck_assert(minmea_gettime(&ts, &d, &t) != 0);
+    }
+    t.minutes = 0;
+    static const int bad_seconds[] = { -1, 61, 99, INT_MIN, INT_MAX };
+    for (size_t i = 0; i < sizeof(bad_seconds) / sizeof(bad_seconds[0]); i++) {
+        t.seconds = bad_seconds[i];
+        ck_assert(minmea_getdatetime(&tm, &d, &t) != 0);
+        ck_assert(minmea_gettime(&ts, &d, &t) != 0);
+    }
+    t.seconds = 9;
+    static const int bad_microseconds[] = { -1, 1000000, INT_MIN, INT_MAX };
+    for (size_t i = 0; i < sizeof(bad_microseconds) / sizeof(bad_microseconds[0]); i++) {
+        t.microseconds = bad_microseconds[i];
+        ck_assert(minmea_gettime(&ts, &d, &t) != 0);
+    }
+    t.microseconds = 123456;
+
+    /* boundary clock values, including UTC leap second 23:59:60 */
+    struct minmea_time t_min = { 0, 0, 0, 0 };
+    ck_assert(minmea_getdatetime(&tm, &d, &t_min) == 0);
+    ck_assert(minmea_gettime(&ts, &d, &t_min) == 0);
+    ck_assert_int_eq(ts.tv_nsec, 0);
+
+    struct minmea_time t_max = { 23, 59, 59, 999999 };
+    ck_assert(minmea_getdatetime(&tm, &d, &t_max) == 0);
+    ck_assert(minmea_gettime(&ts, &d, &t_max) == 0);
+    ck_assert_int_eq(ts.tv_nsec, 999999000);
+
+    struct minmea_time t_leap = { 23, 59, 60, 0 };
+    ck_assert(minmea_getdatetime(&tm, &d, &t_leap) == 0);
+    ck_assert_int_eq(tm.tm_sec, 60);
+    ck_assert(minmea_gettime(&ts, &d, &t_leap) == 0);
+
+    /* parsed sentences with out-of-range time fields must be rejected on conversion */
+    struct minmea_sentence_rmc rmc;
+    ck_assert(minmea_parse_rmc(&rmc, "$GPRMC,999999,A,3751.65,S,14507.36,E,000.0,360.0,130998,011.3,E") == true);
+    ck_assert(minmea_getdatetime(&tm, &rmc.date, &rmc.time) != 0);
+    ck_assert(minmea_gettime(&ts, &rmc.date, &rmc.time) != 0);
+
+    ck_assert(minmea_parse_zda(&zda, "$GPZDA,240000.00,01,01,2020,00,00") == true);
+    ck_assert(minmea_getdatetime(&tm, &zda.date, &zda.time) != 0);
+    ck_assert(minmea_gettime(&ts, &zda.date, &zda.time) != 0);
+
     /* two digit year conversions */
     d.year = 80;
     ck_assert(minmea_getdatetime(&tm, &d, &t) == 0);
